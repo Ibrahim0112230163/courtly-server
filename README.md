@@ -1,0 +1,77 @@
+# Courtly API
+
+Express + PostgreSQL backend for Courtly, a sports court booking app built for the Web Instructor Trainee hiring assessment.
+
+**Live API:** pending deployment. **Live frontend:** pending deployment. **Client repository:** pending GitHub publication. Replace these fields before submitting.
+
+## Run
+
+```sh
+npm install
+# Optional: copy .env.example to .env and configure a stable JWT_SECRET.
+npm run dev
+```
+
+Use Node.js 22+. The API runs on port 4000. `GET /api/health` tests the database connection. Development uses a file-backed PGlite PostgreSQL engine when `DATABASE_URL` is absent and seeds example courts/accounts. Production requires `DATABASE_URL`, `JWT_SECRET`, and `FRONTEND_URL`; configure Google and Stripe separately. See [.env.example](.env.example).
+
+Local demo credentials:
+
+| Role   | Email                | Password        |
+| ------ | -------------------- | --------------- |
+| Player | player@courtly.local | CourtlyDemo123! |
+| Owner  | owner@courtly.local  | CourtlyDemo123! |
+| Admin  | admin@courtly.local  | CourtlyDemo123! |
+
+For a deployed assessment database, set a unique `DEMO_PASSWORD`, run `npm run seed` explicitly, then share those demo credentials with the reviewer. Production never seeds automatically.
+
+## Roles and features
+
+Players reserve, reschedule, pay for and cancel their own bookings. Owners create/manage their courts and approve/complete their court bookings. Admins view users, all bookings and all payments, change roles, and block accounts. Every role has database-backed statistics. Registrations create Players; only Admins promote users.
+
+Courts support full CRUD and server-side search, filters, sort, and pagination. Bookings support create/read, pre-checkout rescheduling, cancellation, and soft deletion after cancellation. Input is validated with Zod; SQL is parameterized. Database constraints prevent overlapping hourly slots. Prices use integer USD cents and venue times use Asia/Dhaka.
+
+## API map
+
+| Method      | Route                                                             | Access                                                               |
+| ----------- | ----------------------------------------------------------------- | -------------------------------------------------------------------- |
+| GET         | `/api/health`, `/api/config`                                      | Public                                                               |
+| POST        | `/api/auth/register`, `/api/auth/login`, `/api/auth/google`       | Public; Origin check and rate limit                                  |
+| GET         | `/api/auth/me`                                                    | Signed-in user                                                       |
+| POST        | `/api/auth/logout`                                                | Signed-in user                                                       |
+| GET         | `/api/courts`                                                     | Public; `search`, `sport`, `area`, `indoor`, `sort`, `page`, `limit` |
+| GET         | `/api/courts/:id`, `/api/courts/:id/availability?date=YYYY-MM-DD` | Public                                                               |
+| GET         | `/api/courts/mine`                                                | Owner                                                                |
+| POST        | `/api/courts`                                                     | Owner                                                                |
+| PUT, DELETE | `/api/courts/:id`                                                 | Owning owner                                                         |
+| GET         | `/api/bookings`                                                   | Current user's role-scoped records                                   |
+| POST        | `/api/bookings`                                                   | Player                                                               |
+| PUT, DELETE | `/api/bookings/:id`                                               | Owning player, subject to lifecycle rules                            |
+| PATCH       | `/api/bookings/:id/status`                                        | Authorized participant; role-specific transitions                    |
+| POST        | `/api/bookings/:id/checkout`                                      | Owning player                                                        |
+| POST        | `/api/bookings/verify-payment`                                    | Owning player                                                        |
+| POST        | `/api/payments/webhook`                                           | Valid Stripe signature                                               |
+| GET         | `/api/dashboard/stats`                                            | Current user's role-scoped statistics                                |
+| GET         | `/api/dashboard/users`, `/api/dashboard/payments`                 | Admin                                                                |
+| PATCH       | `/api/dashboard/users/:id`                                        | Admin; cannot modify own permissions                                 |
+
+Example mutation body for booking: `{ "court_id": "UUID", "play_date": "2027-01-10", "hour": 16, "notes": "Bringing a racket" }`. Choose a date within the next 90 days. Send JSON and the exact configured `Origin`; the browser does this automatically through the frontend proxy. Never send or trust a client-calculated price.
+
+## Authentication design
+
+JWTs are in HttpOnly, SameSite=Lax cookies; Secure is enabled in production. The frontend's same-origin `/api` proxy forwards requests to this API, so cookies do not depend on cross-site browser settings. Express checks mutation Origin and JSON content type. Each private request verifies the token and current database user. Blocking, role changes, and logout increment the session version and revoke old tokens.
+
+Role middleware answers “may this role do this?”; ownership predicates answer “does this record belong to this user?”. Both are necessary. Passwords use bcrypt; Google credentials are verified with the official Google library. No secrets appear in API responses.
+
+## Payment design
+
+Only Stripe card test payments are supported. Creation uses stored court prices. A signed webhook or server retrieval confirms amount, currency, sandbox mode, booking metadata and paid status before recording payment. Idempotency and unique payment rows handle retries. Cancellation expires open sessions or refunds paid sessions before releasing the slot. Attempt markers retain uncertain reservations for reconciliation rather than risking double booking.
+
+`pending → paid → approved → completed`; eligible cancellation leads to `cancelled`. Owners alone approve and complete. Completion is allowed only after the game ends. Players can cancel paid games at least 24 hours before play. Read [the full project guide](docs/PROJECT.md) for rules, scope, tradeoffs and known limitations.
+
+## Verification and deployment
+
+`npm test` runs integration tests with PostgreSQL and a controlled Stripe test double. Set `TEST_DATABASE_URL` to a dedicated empty test database to exercise the pg adapter. CI provisions PostgreSQL for this suite. It does not validate a real Google/Stripe account connection.
+
+Build on a continuously running Node host with `npm ci --omit=dev`; start with `npm start`. `render.yaml` is an optional deployment blueprint. Read [deployment instructions](docs/DEPLOYMENT.md) before provisioning resources or configuring webhook endpoints.
+
+Learn the implementation using [the Bangla interview guide](docs/INTERVIEW_GUIDE.md).
