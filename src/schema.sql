@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','paid','approved','completed','cancelled')),
   payment_status TEXT NOT NULL DEFAULT 'unpaid' CHECK (payment_status IN ('unpaid','paid','refunded')),
   stripe_session_id TEXT UNIQUE,
+  checkout_expires_at TIMESTAMPTZ,
   hold_until TIMESTAMPTZ NOT NULL DEFAULT now() + interval '35 minutes',
   deleted_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -49,6 +50,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_booking_per_slot
   ON bookings(court_id, play_date, hour) WHERE status <> 'cancelled';
 CREATE INDEX IF NOT EXISTS bookings_player ON bookings(player_id);
 CREATE INDEX IF NOT EXISTS courts_owner ON courts(owner_id);
+-- Additive migration for databases created by an earlier local version.
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS checkout_expires_at TIMESTAMPTZ;
 
 CREATE TABLE IF NOT EXISTS payments (
   id UUID PRIMARY KEY,
