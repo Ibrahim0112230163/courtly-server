@@ -1,5 +1,7 @@
 # Courtly — less planning, more playing
 
+Current live verification and reviewer access instructions are in [Deployment status](DEPLOYMENT_STATUS.md).
+
 A full-stack court booking application built for the Web Instructor Trainee hiring assessment. Players discover local sports facilities, reserve an hourly slot, pay through Stripe sandbox, and receive approval from the court owner. The administrator manages the community and can inspect all bookings and payments.
 
 ## Project status
@@ -14,10 +16,10 @@ The workspace contains independently runnable `client/` and `server/` applicatio
 | Local API         | http://localhost:4000/api/health                                          |
 | Client repository | [courtly-client](https://github.com/Ibrahim0112230163/courtly-client) |
 | Server repository | [courtly-server](https://github.com/Ibrahim0112230163/courtly-server) |
-| Live frontend     | Pending deployment                                                        |
-| Live API          | Pending deployment                                                        |
-| Google sign-in    | Implemented; OAuth Client ID required                                     |
-| Online payment    | Implemented; Stripe test key and webhook secret required                  |
+| Live frontend | https://courtly-hazel.vercel.app |
+| Live API | https://courtly-api-jnr7.onrender.com/api/health |
+| Google sign-in | Local login confirmed; live origin authorization pending |
+| Online payment | Hosted Stripe sandbox checkout, webhook and refund verified |
 
 ## Run it locally
 

@@ -2,7 +2,9 @@
 
 Express + PostgreSQL backend for Courtly, a sports court booking app built for the Web Instructor Trainee hiring assessment.
 
-**Source repository:** [courtly-server](https://github.com/Ibrahim0112230163/courtly-server). **Frontend repository:** [courtly-client](https://github.com/Ibrahim0112230163/courtly-client). **Live API:** pending deployment. **Live frontend:** pending deployment.
+**Source repository:** [courtly-server](https://github.com/Ibrahim0112230163/courtly-server). **Frontend repository:** [courtly-client](https://github.com/Ibrahim0112230163/courtly-client). **Live API:** [courtly-api-jnr7.onrender.com](https://courtly-api-jnr7.onrender.com/api/health). **Live frontend:** [courtly-hazel.vercel.app](https://courtly-hazel.vercel.app).
+
+Express and PostgreSQL 17 run on Render. Hosted Stripe webhook confirmation, owner approval, payment history, and a full sandbox refund passed on 24 December 2026. See [deployment status](docs/DEPLOYMENT_STATUS.md). The free database expires on 23 January 2027.
 
 ## Run
 
@@ -24,7 +26,7 @@ Local demo credentials:
 | Owner  | owner@courtly.local  | CourtlyDemo123! |
 | Admin  | admin@courtly.local  | CourtlyDemo123! |
 
-For a deployed assessment database, set a unique `DEMO_PASSWORD`, run `npm run seed` explicitly, then share those demo credentials with the reviewer. Production never seeds automatically.
+The hosted assessment accounts have been explicitly seeded with these role emails and a deployment-specific password supplied separately to the reviewer. The local passwords above do not work on the hosted site. The temporary seed password was removed from the host environment after setup; normal production startup does not seed accounts.
 
 ## Roles and features
 
