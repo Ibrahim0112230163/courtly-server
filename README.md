@@ -66,6 +66,10 @@ Role middleware answers “may this role do this?”; ownership predicates answe
 
 ## Payment design
 
+For local sandbox payments, install the [Stripe CLI](https://docs.stripe.com/cli/install), set `STRIPE_SECRET_KEY` in `.env`, and run `npm run stripe:listen` from this directory. The helper authenticates with that test key, saves the local webhook signing secret to `.env`, and forwards Checkout events to the local API without printing secrets. Keep it running, then start or restart the API in another terminal. You can also set `STRIPE_CLI_PATH` to an installed CLI executable. Deployment uses its own registered HTTPS webhook and signing secret.
+
+Real local sandbox checkout, signed webhook confirmation, role dashboards, approval, refund, declined-card, and abandoned-checkout checks passed on 24 December 2026. See the [acceptance report](docs/STRIPE_VERIFICATION.md) for the results and remaining deployment check.
+
 Only Stripe card test payments are supported. Creation uses stored court prices. A signed webhook or server retrieval confirms amount, currency, sandbox mode, booking metadata and paid status before recording payment. Idempotency and unique payment rows handle retries. Cancellation expires open sessions or refunds paid sessions before releasing the slot. Attempt markers retain uncertain reservations for reconciliation rather than risking double booking.
 
 `pending → paid → approved → completed`; eligible cancellation leads to `cancelled`. Owners alone approve and complete. Completion is allowed only after the game ends. Players can cancel paid games at least 24 hours before play. Read [the full project guide](docs/PROJECT.md) for rules, scope, tradeoffs and known limitations.

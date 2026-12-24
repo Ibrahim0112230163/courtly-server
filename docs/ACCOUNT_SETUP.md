@@ -28,7 +28,7 @@ Reference: [Google Identity setup](https://developers.google.com/identity/gsi/we
 2. In the sandbox's API keys, copy the secret key beginning `sk_test_` to `STRIPE_SECRET_KEY` in `server/.env` and the API host's environment settings. Never put it in the frontend or a Git commit.
 3. After the API is deployed, add a webhook/event destination for `https://YOUR_API_HOST/api/payments/webhook`. Select `checkout.session.completed` and `checkout.session.expired`.
 4. Copy that destination's signing secret beginning `whsec_` to the API host's `STRIPE_WEBHOOK_SECRET`. Restart/redeploy the API.
-5. For local development, install the official Stripe CLI, run `stripe login`, then `stripe listen --forward-to http://localhost:4000/api/payments/webhook`. Use the CLI's signing secret in local `server/.env`; it is different from the hosted endpoint's secret. Keep the listener running.
+5. For local development, install the official Stripe CLI and run `npm run stripe:listen` from the server repository after saving `STRIPE_SECRET_KEY` in `.env`. The helper uses that test key, saves the local signing secret in `.env`, and redacts secrets from its output. Keep it running, then start/restart the API in another terminal. The local signing secret differs from the hosted endpoint's secret.
 6. Sign in as Player, reserve a slot more than 24 hours away, and complete checkout with test card `4242 4242 4242 4242`, a future expiry and any valid CVC. Confirm the booking is paid, the admin sees the payment, and the owner can approve it.
 7. Cancel the eligible paid booking and verify the refund in Stripe and the app. Also test a declined card and abandoned checkout; neither should become paid.
 
