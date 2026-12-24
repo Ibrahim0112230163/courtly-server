@@ -10,6 +10,10 @@ import { courtRoutes } from "./courts.js";
 import { bookingRoutes } from "./bookings.js";
 import { dashboardRoutes } from "./dashboard.js";
 import { createPayments } from "./payments.js";
+import { imageRoutes } from "./images.js";
+import { notificationRoutes } from "./notifications.js";
+import { eventRoutes } from "./events.js";
+import { documentRoutes } from "./documents.js";
 
 export function createApp(db, paymentService) {
   const app = express();
@@ -44,7 +48,11 @@ export function createApp(db, paymentService) {
         return res
           .status(403)
           .json({ message: "Request origin is not allowed." });
-      if (!req.is("application/json"))
+      const photoUpload =
+        req.method === "POST" &&
+        /^\/images\/?$/.test(req.path) &&
+        req.is(["image/jpeg", "image/png", "image/webp"]);
+      if (!req.is("application/json") && !photoUpload)
         return res.status(415).json({ message: "Send application/json." });
     }
     next();
@@ -61,6 +69,11 @@ export function createApp(db, paymentService) {
     }),
   );
   app.use("/api/auth", authRoutes(db));
+  app.use("/api/images", imageRoutes(db));
+  app.use("/api/notifications", notificationRoutes(db));
+  const events = eventRoutes(db);
+  app.use("/api/events", events.router);
+  app.use("/api/bookings", documentRoutes(db));
   app.use("/api/courts", courtRoutes(db));
   app.use("/api/bookings", bookingRoutes(db, payments));
   app.use("/api/dashboard", dashboardRoutes(db));
@@ -69,20 +82,22 @@ export function createApp(db, paymentService) {
   );
   app.use((error, req, res, next) => {
     if (error instanceof ZodError)
-      return res
-        .status(400)
-        .json({
-          message: error.issues[0]?.message || "Invalid input.",
-          issues: error.issues,
-        });
+      return res.status(400).json({
+        message: error.issues[0]?.message || "Invalid input.",
+        issues: error.issues,
+      });
     if (error.code === "23505")
+      return res.status(409).json({
+        message:
+          error.constraint === "one_booking_per_slot"
+            ? "That slot was just booked. Please choose another."
+            : "This record already exists.",
+      });
+    if (error.code === "23503")
       return res
         .status(409)
         .json({
-          message:
-            error.constraint === "one_booking_per_slot"
-              ? "That slot was just booked. Please choose another."
-              : "This record already exists.",
+          message: "This record is still in use. Refresh and try again.",
         });
     if (error.status && error.status < 500)
       return res.status(error.status).json({ message: error.message });
@@ -93,5 +108,5 @@ export function createApp(db, paymentService) {
       .status(500)
       .json({ message: "Something went wrong. Please try again." });
   });
-  return { app, payments };
+  return { app, payments, closeEvents: events.close };
 }

@@ -50,6 +50,7 @@ export function authenticate(db) {
         "Please sign in again.",
       );
       req.user = user;
+      req.sessionExpiresAt = payload.exp * 1000;
       next();
     } catch (error) {
       if (

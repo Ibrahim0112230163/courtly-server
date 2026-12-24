@@ -46,6 +46,9 @@ export async function migrate(db) {
   await db.exec(
     await readFile(new URL("./schema.sql", import.meta.url), "utf8"),
   );
+  await db.exec(
+    await readFile(new URL("./bonus.sql", import.meta.url), "utf8"),
+  );
 }
 export async function one(db, sql, params = []) {
   return (await db.query(sql, params)).rows[0];

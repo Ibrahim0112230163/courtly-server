@@ -36,10 +36,12 @@ export const courtSchema = z
     price: z.number().int().min(500).max(100000),
     image: z
       .string()
-      .url()
+      .max(2000)
       .refine(
-        (v) => /^https:\/\/images\.unsplash\.com\//.test(v),
-        "Use an images.unsplash.com image URL.",
+        (v) =>
+          /^https:\/\/images\.unsplash\.com\/[^\s]+$/.test(v) ||
+          /^\/api\/images\/[0-9a-f-]{36}$/.test(v),
+        "Upload a photo or use an images.unsplash.com image URL.",
       ),
     amenities: z.array(z.string().trim().min(2).max(40)).max(8),
     indoor: z.boolean(),

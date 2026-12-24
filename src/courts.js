@@ -4,6 +4,7 @@ import { z } from "zod";
 import { authenticate, allow } from "./auth.js";
 import { one } from "./db.js";
 import { assert, courtSchema, dateSchema, uuid } from "./lib.js";
+import { validateCourtImage } from "./images.js";
 
 export function courtRoutes(db) {
   const router = Router();
@@ -92,6 +93,7 @@ export function courtRoutes(db) {
   });
   router.post("/", authenticate(db), allow("owner"), async (req, res) => {
     const c = courtSchema.parse(req.body);
+    await validateCourtImage(db, c.image, req.user.id);
     const court = await one(
       db,
       `INSERT INTO courts(id,owner_id,name,sport,area,address,description,price,image,amenities,indoor,open_hour,close_hour)
@@ -116,6 +118,7 @@ export function courtRoutes(db) {
   });
   router.put("/:id", authenticate(db), allow("owner"), async (req, res) => {
     const c = courtSchema.parse(req.body);
+    await validateCourtImage(db, c.image, req.user.id);
     const court = await one(
       db,
       `UPDATE courts SET name=$3,sport=$4,area=$5,address=$6,description=$7,price=$8,image=$9,

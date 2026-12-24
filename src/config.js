@@ -30,6 +30,8 @@ export const config = {
   googleClientId: process.env.GOOGLE_CLIENT_ID,
   stripeKey: process.env.STRIPE_SECRET_KEY,
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+  resendKey: process.env.RESEND_API_KEY,
+  emailFrom: process.env.EMAIL_FROM,
 };
 if (config.stripeKey && !/^sk_test_/.test(config.stripeKey)) {
   throw new Error("This assessment accepts Stripe TEST keys only.");
