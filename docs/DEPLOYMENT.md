@@ -2,42 +2,42 @@
 
 ## What the project needs from you
 
-| Item                                                              | Where it goes                           | Why                                                  |
-| ----------------------------------------------------------------- | --------------------------------------- | ---------------------------------------------------- |
-| Two public GitHub repository URLs, or authenticated GitHub access | Git remotes for `client/` and `server/` | The assessment requires separate public repositories |
-| PostgreSQL connection string                                      | Server `DATABASE_URL`                   | Persistent hosted data                               |
-| Hosting access for one Node API and one Next.js app               | Hosting dashboards                      | Publish both services                                |
-| Google Web OAuth Client ID                                        | Server `GOOGLE_CLIENT_ID`               | Google sign-in; the ID itself is public              |
-| Stripe sandbox secret key (`sk_test_…`)                           | Server `STRIPE_SECRET_KEY`              | Create and verify Checkout sessions                  |
-| Stripe endpoint signing secret (`whsec_…`)                        | Server `STRIPE_WEBHOOK_SECRET`          | Authenticate payment events                          |
-| Final frontend URL                                                | Server `FRONTEND_URL`                   | Cookie mutation origin and checkout return URLs      |
-| Final API URL                                                     | Client `API_URL`                        | Next.js `/api` rewrite                               |
+| Item                                                | Where it goes                         | Why                                                         |
+| --------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------- |
+| Access to the Courtly GitHub repository             | Remote `origin` at the workspace root | Publishes the frontend, backend, and documentation together |
+| PostgreSQL connection string  | Server `DATABASE_URL`                 | Persistent hosted data                                      |
+| Hosting access for one Node API and one Next.js app | Hosting dashboards                    | Publish both services                                       |
+| Google Web OAuth Client ID                          | Server `GOOGLE_CLIENT_ID`             | Google sign-in; the ID itself is public                     |
+| Stripe sandbox secret key (`sk_test_…`)             | Server `STRIPE_SECRET_KEY`            | Create and verify Checkout sessions                         |
+| Stripe endpoint signing secret (`whsec_…`)          | Server `STRIPE_WEBHOOK_SECRET`        | Authenticate payment events                                 |
+| Final frontend URL                                  | Server `FRONTEND_URL`                 | Cookie mutation origin and checkout return URLs             |
+| Final API URL                                       | Client `API_URL`                      | Next.js `/api` rewrite                                      |
 
 Set private values directly in your hosting secret settings or ignored local `.env`. Never put secret keys in `NEXT_PUBLIC_*` variables or Git commits. The Google JavaScript credential flow does not need a Google client secret. Stripe hosted checkout does not need a frontend publishable key.
 
-## Publish the repositories
+## Publish the client and server repositories
 
-Both folders already contain normal Git histories. Create empty public repositories in your account, then run the relevant commands from each folder. Replace the example URLs with your actual repository URLs.
+The assessment asks for public client and server repositories with meaningful history. The workspace contains separate Git histories in `client/` and `server/`; preserve them when publishing. The combined workspace repository is an additional development copy.
 
-```powershell
-cd client
-git branch -M main
-git remote add origin https://github.com/YOUR_ACCOUNT/courtly-client.git
-git push -u origin main
-```
+Clone the two submitted repositories into sibling directories named `client` and `server` to run the browser tests. Each repository has its own package lock and CI checks.
 
-```powershell
-cd server
-git branch -M main
-git remote add origin https://github.com/YOUR_ACCOUNT/courtly-server.git
-git push -u origin main
-```
+Before committing, review `git status` and the staged diff. Never force-add local `.env`, database files, or provider credentials. Commit each actual feature or fix with a meaningful message; do not fabricate historical commits or squash the submission into one initial commit.
 
-Do not initialize a new repository over the workspace root: the frontend and backend are intentionally independent repositories. Root documentation is also copied into each repository's `docs/` folder for reviewers.
+## Deployment order
+
+1. Publish the client and API repositories.
+2. Create the Render API and PostgreSQL database from `server/render.yaml` (standalone API repo: `render.yaml`). For the combined repository, use the root `render.yaml`, which sets `rootDir: server`.
+3. Use the API's actual origin as Vercel `API_URL` before deploying the client. In the combined repository set Vercel Root Directory to `client`; in the standalone client repository use its root.
+4. Set the API's `FRONTEND_URL` to the frontend's actual origin. Add the Google and Stripe credentials, then redeploy.
+5. Explicitly seed the deployed demo accounts and run the live acceptance checks below.
+
+The blueprint selects free assessment plans explicitly. Free API instances sleep and pause background workers; free databases expire. Check that the database lifetime covers the assessment. Use an approved always-running plan for reliable background processing. See [Render's documented limits](https://render.com/docs/free).
+
+Account actions and credential instructions are in [ACCOUNT_SETUP.md](ACCOUNT_SETUP.md).
 
 ## PostgreSQL and Express
 
-Use a managed PostgreSQL database reachable from the API host. A Render blueprint is included in the server repository as one deployment option. Its services may incur charges; review the provider's current plan in your account before creating them. No hosting resources have been created automatically.
+Use a managed PostgreSQL database reachable from the API host. Render blueprints are included for both the combined and standalone API repositories. Review the selected plan and expiry date before provisioning.
 
 Server build command: `npm ci --omit=dev`
 
@@ -58,6 +58,8 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_ENDPOINT_SECRET
 ```
 
 Use the database provider's TLS connection string. The app never disables certificate verification. The API host supplies `PORT`. It must be a continuously running Node service: the reservation reconciliation interval is not intended for short-lived serverless functions. `trust proxy` is set to one hop; check your host's proxy topology before changing it.
+
+For local development, leave `DATABASE_URL` empty to use the persistent embedded PostgreSQL database. For deployment, set `DATABASE_URL` to your hosted PostgreSQL connection string. Express connects directly using `pg` and applies the schema at startup; no separate database-platform SDK or authentication service is needed.
 
 At startup, the server applies the idempotent schema. For a demo deployment, run a single API instance initially. Create example courts/accounts deliberately using `npm run seed` with a unique `DEMO_PASSWORD` configured in the server environment. Production does not seed automatically. Remove `DEMO_PASSWORD` after seeding. Record the admin login for the reviewer privately.
 
@@ -109,6 +111,8 @@ References: [Stripe hosted Checkout fulfillment](https://docs.stripe.com/checkou
 Payment totals come from the booking record, not the browser. Webhook fulfillment checks the session ID, booking metadata, paid state, mode, sandbox flag, amount, and currency. A process failure with an uncertain checkout outcome holds the slot rather than releasing it. Retry Pay promptly; if the attempt stays unresolved, an operator must find its Stripe session by the `bookingId` metadata and reconcile it. This intentionally favors avoiding double booking over automatic recovery.
 
 ## Live acceptance check
+
+For bonus features, configure server-only `RESEND_API_KEY` and `EMAIL_FROM` using a verified sender, then follow [the bonus acceptance walkthrough](BONUS.md). Keep the API continuously running for the outbox worker. Allow 5 MB image bodies and unbuffered `text/event-stream` responses through your frontend proxy. Uploads persist in PostgreSQL; no external image bucket is required. Verify live updates from two browser profiles, download a paid receipt and approved calendar event, and check a real notification in the provider delivery log and recipient inbox.
 
 - Open both health and frontend URLs.
 - Register with email/password and verify each role's dashboard and direct reload.

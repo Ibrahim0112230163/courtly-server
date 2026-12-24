@@ -4,20 +4,20 @@ A full-stack court booking application built for the Web Instructor Trainee hiri
 
 ## Project status
 
-The local application is implemented. `client/` and `server/` are **separate Git repositories**, with their own dependency locks and commit histories. No public GitHub repositories or live deployments have been created yet. Google and Stripe integrations require account credentials and live sandbox verification before submission.
+The workspace contains independently runnable `client/` and `server/` applications, published as separate public repositories for the assessment. Their existing Git histories are preserved; the combined repository is also retained for development. The frontend and backend keep their own dependency locks. Google and Stripe integrations require account credentials and live sandbox verification before submission.
 
-| Deliverable              | Location / status                                        |
-| ------------------------ | -------------------------------------------------------- |
-| Frontend                 | `client/` — Next.js App Router, React, TypeScript        |
-| Backend                  | `server/` — Node.js, Express, PostgreSQL                 |
-| Local website            | http://localhost:3000                                    |
-| Local API                | http://localhost:4000/api/health                         |
-| Public client repository | Pending your GitHub account/repository                   |
-| Public server repository | Pending your GitHub account/repository                   |
-| Live frontend            | Pending deployment                                       |
-| Live API                 | Pending deployment                                       |
-| Google sign-in           | Implemented; OAuth Client ID required                    |
-| Online payment           | Implemented; Stripe test key and webhook secret required |
+| Deliverable       | Location / status                                                         |
+| ----------------- | ------------------------------------------------------------------------- |
+| Frontend          | `client/` — Next.js App Router, React, TypeScript                         |
+| Backend           | `server/` — Node.js, Express, PostgreSQL                                  |
+| Local website     | http://localhost:3000                                                     |
+| Local API         | http://localhost:4000/api/health                                          |
+| Client repository | [courtly-client](https://github.com/Ibrahim0112230163/courtly-client) |
+| Server repository | [courtly-server](https://github.com/Ibrahim0112230163/courtly-server) |
+| Live frontend     | Pending deployment                                                        |
+| Live API          | Pending deployment                                                        |
+| Google sign-in    | Implemented; OAuth Client ID required                                     |
+| Online payment    | Implemented; Stripe test key and webhook secret required                  |
 
 ## Run it locally
 
@@ -81,6 +81,26 @@ Registration always creates a **Player**. An administrator grants the Owner role
 - Automated API integration tests and Chromium browser tests.
 - Bundled fonts and seed photographs, so the local UI does not require external image or font requests.
 
+## Bonus features
+
+All examples from the optional bonus section are implemented: booking email notifications with a durable retry queue, owner photo uploads, downloadable PDF receipts, live updates, and TanStack Query. Additional features include a persistent notification inbox, unread counts and preferences, and calendar downloads with a reminder for approved games.
+
+Open **Dashboard → Notifications**, **Owner → My courts → Add/Edit**, or the **Receipt PDF / Add to calendar** actions on eligible bookings. Email delivery needs `RESEND_API_KEY` and `EMAIL_FROM`; without them, in-app notifications still work. See [the bonus walkthrough and setup guide](BONUS.md) for implementation details, limits, tests and provider acceptance steps.
+
+[View the mobile notification inbox](screenshots/bonus-notifications-mobile.png).
+
+## Screenshots
+
+| Home — desktop                                                     | Court explorer                                                 |
+| ------------------------------------------------------------------ | -------------------------------------------------------------- |
+| ![Courtly home page on desktop](screenshots/home-desktop.png) | ![Courtly court explorer](screenshots/court-explorer.png) |
+
+| Court details                                                                 | Admin dashboard                                                  |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| ![Courtly court details and availability](screenshots/court-details.png) | ![Courtly admin dashboard](screenshots/admin-dashboard.png) |
+
+See the [system architecture](ARCHITECTURE.md) for component, data, booking lifecycle, and payment flow diagrams.
+
 ## Booking and payment rules
 
 ```text
@@ -103,7 +123,7 @@ pending --verified payment--> paid --owner--> approved --owner after session end
 
 The JWT lives in an **HttpOnly, SameSite=Lax cookie**, with `Secure` enabled in production and an eight-hour expiry. It is never returned to client JavaScript or saved in localStorage. This limits token exposure to client scripts. A `session_version` in the database revokes existing tokens on logout, role changes, and blocking.
 
-**Decision: route browser API calls through a same-origin Next.js rewrite.** The browser calls `/api/*`; Next forwards to the separately deployed Express server. The session cookie remains attached to the frontend origin, avoiding fragile cross-site cookie behavior. Express requires the configured `Origin` and JSON content type for every mutation, except the separately signature-verified Stripe webhook. Google uses its JavaScript credential callback through this same protected API, not a form-post callback.
+**Decision: route browser API calls through a same-origin Next.js rewrite.** The browser calls `/api/*`; Next forwards to the separately deployed Express server. The session cookie remains attached to the frontend origin, avoiding fragile cross-site cookie behavior. Express requires the configured `Origin` for cookie-authenticated mutations and JSON content except for the validated image-upload endpoint. Stripe webhooks use separate signature verification. Google uses its JavaScript credential callback through this same protected API, not a form-post callback.
 
 **Tradeoff:** requests make an extra hop through Next.js. The API and frontend remain independently deployable, while local and deployed browser behavior stay consistent.
 
@@ -115,7 +135,7 @@ npm.cmd --prefix client run typecheck
 npm.cmd --prefix client run build
 ```
 
-With both services running:
+Stop any local servers on ports 3000 and 4000, then run:
 
 ```powershell
 cd client
@@ -125,14 +145,16 @@ npm.cmd run test:e2e
 
 API tests use a fresh embedded PostgreSQL database and a deterministic Stripe test double. They exercise HTTP authentication, access control, SQL constraints, concurrent reservation requests, payment states, official Stripe webhook signature verification, refunds, and revocation. They **do not prove a real Stripe or Google account connection**. The server CI also runs this suite against a dedicated PostgreSQL service.
 
-Browser tests use the local demo accounts and exercise discovery, pagination, mobile layout, login redirects, booking changes, owner CRUD, and admin navigation. They must run against a disposable local/demo database with payments unconfigured. Screenshots and traces go under `client/test-results/`.
+Browser tests use the local demo accounts and exercise discovery, pagination, mobile layout, login redirects, booking changes, owner CRUD, and admin navigation. Playwright starts both services automatically, with a fresh in-memory database and external payments disabled. Existing local servers are never reused. Screenshots and traces go under `client/test-results/`.
+
+See [account and credential setup](ACCOUNT_SETUP.md) for the Google, Stripe and hosting steps that require your accounts.
 
 ## Before submission
 
-1. Connect Google and Stripe sandbox, then test a real Google login and complete a real sandbox checkout/refund.
+1. Connect Google and Stripe sandbox, then test a real Google login and complete a real sandbox checkout/refund. Configure Resend and verify a real booking notification email using the bonus guide.
 2. Deploy PostgreSQL, Express, and Next.js. Follow [DEPLOYMENT.md](DEPLOYMENT.md).
-3. Publish the two existing Git repositories to your GitHub account.
-4. Replace the pending live/repository links in this README and the client/server READMEs.
+3. Verify the GitHub repository includes the app, docs, and screenshots but no local `.env` files or database data.
+4. Add deployment URLs and reviewer credentials only where appropriate; never commit secrets.
 5. Reload each private dashboard on the live site and verify its session.
 6. Study [INTERVIEW_GUIDE.md](INTERVIEW_GUIDE.md), then walk through the source yourself. You should be able to explain every file you submit.
 
@@ -140,4 +162,4 @@ Browser tests use the local demo accounts and exercise discovery, pagination, mo
 
 This is a hiring assessment, not a finished marketplace: no host payouts, real-money payments, verified venue addresses, email verification, password reset, multi-city timezones, or asynchronous payment methods. Only Stripe card sandbox payments are supported. Bookings are capped at 500 returned rows per dashboard request; a larger deployment should paginate dashboards too. Distributed reconciliation and multiple-process migration coordination would need more infrastructure. Embedded PostgreSQL is for local work; managed PostgreSQL is required for deployment.
 
-See the API README in the server repository, frontend README in the client repository, [deployment guide](DEPLOYMENT.md), and [Bangla interview guide](INTERVIEW_GUIDE.md).
+See the [API README](server/README.md), [frontend README](client/README.md), [deployment guide](DEPLOYMENT.md), and [Bangla interview guide](INTERVIEW_GUIDE.md).

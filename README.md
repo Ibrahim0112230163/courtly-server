@@ -2,7 +2,7 @@
 
 Express + PostgreSQL backend for Courtly, a sports court booking app built for the Web Instructor Trainee hiring assessment.
 
-**Live API:** pending deployment. **Live frontend:** pending deployment. **Client repository:** pending GitHub publication. Replace these fields before submitting.
+**Source repository:** [courtly-server](https://github.com/Ibrahim0112230163/courtly-server). **Frontend repository:** [courtly-client](https://github.com/Ibrahim0112230163/courtly-client). **Live API:** pending deployment. **Live frontend:** pending deployment.
 
 ## Run
 
@@ -13,6 +13,8 @@ npm run dev
 ```
 
 Use Node.js 22+. The API runs on port 4000. `GET /api/health` tests the database connection. Development uses a file-backed PGlite PostgreSQL engine when `DATABASE_URL` is absent and seeds example courts/accounts. Production requires `DATABASE_URL`, `JWT_SECRET`, and `FRONTEND_URL`; configure Google and Stripe separately. See [.env.example](.env.example).
+
+The assessment requires PostgreSQL or MongoDB, not a particular database hosting platform. This app uses PostgreSQL directly through `pg`, with Express handling password login, Google sign-in verification, and JWT sessions. Leave `DATABASE_URL` empty for local development; set a hosted PostgreSQL connection string for production.
 
 Local demo credentials:
 
@@ -68,6 +70,10 @@ Only Stripe card test payments are supported. Creation uses stored court prices.
 
 `pending → paid → approved → completed`; eligible cancellation leads to `cancelled`. Owners alone approve and complete. Completion is allowed only after the game ends. Players can cancel paid games at least 24 hours before play. Read [the full project guide](docs/PROJECT.md) for rules, scope, tradeoffs and known limitations.
 
+## Bonus features
+
+The API supports persistent validated photo uploads, scoped notification history and email preferences, a durable Resend outbox, authenticated/public SSE updates, PDF payment receipts and calendar downloads. See [bonus setup, API routes and verification](docs/BONUS.md). Add `RESEND_API_KEY` and `EMAIL_FROM` to enable email delivery; no image storage account is needed. Uploads are the sole exception to the JSON content-type requirement and retain the same Origin and authentication checks.
+
 ## Verification and deployment
 
 `npm test` runs integration tests with PostgreSQL and a controlled Stripe test double. Set `TEST_DATABASE_URL` to a dedicated empty test database to exercise the pg adapter. CI provisions PostgreSQL for this suite. It does not validate a real Google/Stripe account connection.
@@ -75,3 +81,5 @@ Only Stripe card test payments are supported. Creation uses stored court prices.
 Build on a continuously running Node host with `npm ci --omit=dev`; start with `npm start`. `render.yaml` is an optional deployment blueprint. Read [deployment instructions](docs/DEPLOYMENT.md) before provisioning resources or configuring webhook endpoints.
 
 Learn the implementation using [the Bangla interview guide](docs/INTERVIEW_GUIDE.md).
+
+See [account and credential setup](docs/ACCOUNT_SETUP.md) to enable Google login, Stripe sandbox and live hosting.
